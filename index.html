@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NACD F&B Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--blue:#4f7382;--beige:#e3d1b0;--lt:#ece1c8;--ok:#6f9173;--warn:#db7357;--bad:#b9512f;--gold:#db7357;--bg:#faf6ec;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans','Segoe UI',Arial,sans-serif;background:var(--bg);color:#33454c;}
+header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:5;}
+header h1{font-size:18px;margin-right:auto;}
+nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+nav button{background:rgba(255,255,255,.15);border:none;color:#fff;padding:7px 14px;border-radius:6px;cursor:pointer;font-size:14px;}
+nav button.on{background:#fff;color:var(--blue);font-weight:bold;}
+.userchip{background:rgba(255,255,255,.25);padding:4px 10px;border-radius:12px;font-size:12px;}
+.container{max-width:1100px;margin:0 auto;padding:16px;}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:14px;margin-bottom:14px;}
+.card h2{font-size:16px;color:var(--blue);margin-bottom:10px;}
+.card h3{font-size:14px;margin:8px 0;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
+.kpi{background:#fff;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.kpi b{display:block;font-size:26px;color:var(--blue);}
+.kpi span{font-size:12px;color:#666;}
+.btn{background:var(--blue);color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:14px;}
+.btn.green{background:var(--ok);} .btn.red{background:var(--bad);} .btn.amber{background:var(--warn);} .btn.ghost{background:var(--lt);color:#41606d;}
+.btn.sm{padding:4px 10px;font-size:13px;}
+.badge{padding:2px 10px;border-radius:12px;font-size:12px;font-weight:bold;color:#fff;display:inline-block;}
+.b-new{background:#4f7382;} .b-assigned{background:#6d92a6;} .b-preparing{background:#db7357;} .b-delivered{background:#8cabba;} .b-closed{background:#6f9173;} .b-cancelled{background:#9a948a;}
+.vipb{background:var(--gold);}
+.ordercard{border:1px solid #e2d8c2;border-radius:8px;padding:10px;margin-bottom:10px;background:#fdfaf2;}
+.ordercard.vip{border:2px solid #db7357;background:#fdf1ec;}
+.ordercard.late{border:2px solid var(--bad);background:#fff5f5;}
+.ordercard .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;}
+.muted{color:#777;font-size:12px;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;}
+th{background:var(--beige);color:#33454c;}
+.low{color:var(--bad);font-weight:bold;}
+input,select,textarea{padding:7px;border:1px solid #ccc;border-radius:6px;font-size:14px;}
+textarea{width:100%;}
+.qty{display:flex;align-items:center;gap:8px;}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--blue);background:#fff;color:var(--blue);font-size:16px;cursor:pointer;}
+.menugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+.mcard{background:#fff;border:1px solid #e2d8c2;border-radius:12px;overflow:hidden;text-align:center;padding-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.mcard .pic{height:110px;background:linear-gradient(180deg,#f3ead7,#e9dcc0);cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;}
+.mcard .pic svg{width:78%;height:88%;}
+.mcard .pic img{width:100%;height:100%;object-fit:cover;}
+.mcard .pic .cnt{position:absolute;top:6px;right:6px;background:var(--ok);color:#fff;border-radius:50%;min-width:24px;height:24px;line-height:24px;font-size:13px;font-weight:bold;}
+.mcard b{display:block;margin:8px 0 4px;font-size:14px;}
+.mcard .qty{justify-content:center;}
+.mcard.unavail{opacity:.45;}
+.thumb{width:46px;height:46px;border-radius:8px;background:#f0e7d3;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;vertical-align:middle;}
+.thumb svg{width:36px;height:36px;} .thumb img{width:100%;height:100%;object-fit:cover;}
+.loginbox{max-width:380px;margin:30px auto;}
+.loginbox input{width:100%;margin-bottom:10px;}
+.hint{background:#eef3ea;border-left:4px solid var(--ok);padding:8px 12px;border-radius:6px;font-size:13px;margin-top:10px;}
+.hidden-item td{opacity:.5;}
+.alertbar{background:#faecdf;border-left:4px solid var(--warn);padding:8px 12px;border-radius:6px;margin-bottom:10px;font-size:14px;}
+.alertbar.red{background:#f7e3da;border-color:var(--bad);}
+.floorlbl{width:100%;font-weight:bold;color:var(--blue);margin:8px 0 2px;}
+.chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.chartbox{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:12px;}
+.chartbox h3{font-size:13px;color:var(--blue);margin-bottom:6px;}
+.chartbox .cv{position:relative;height:240px;}
+@media(max-width:700px){.chartgrid{grid-template-columns:1fr;}}
+footer{text-align:center;padding:14px;color:#999;font-size:12px;}
+footer a{color:#999;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tabs button{background:var(--lt);color:#41606d;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:bold;}
+.tabs button.on{background:var(--blue);color:#fff;}
+.invtable input{width:70px;padding:4px;text-align:right;}
+.invtable td,.invtable th{padding:4px 6px;font-size:13px;}
+.scrollx{overflow-x:auto;}
+@media print{header,footer,.tabs,.btn,nav{display:none !important;}body{background:#fff;}.card,.chartbox,.kpi{box-shadow:none;border:1px solid #ddd;}}
+@media(max-width:600px){header h1{font-size:15px;} .container{padding:10px;}}
+</style>
+</head>
+<body>
+<header>
+<h1 style="display:flex;align-items:center;gap:10px"><svg viewBox="0 0 120 64" style="height:34px" xmlns="http://www.w3.org/2000/svg"><g fill="#e3d1b0"><path d="M4 24c0-6 4-12 8-12s8 6 8 12v34h-16z"/><path d="M26 38c0-5 2.6-9 6-9s6 4 6 9v20h-12z"/><path d="M44 18c0-5 3.4-9 7.5-9s7.5 4 7.5 9v40h-15z"/><path d="M64 28c0-5 3.2-9.5 7-9.5s7 4.5 7 9.5v30h-14z"/><path d="M83 14c0-4.5 3-8 6.5-8s6.5 3.5 6.5 8v44h-13z"/><path d="M101 32c0-4.5 2.8-8.5 6-8.5s6 4 6 8.5v26h-12z"/></g><circle cx="12" cy="7" r="4.4" fill="#8cabba"/><circle cx="32" cy="24" r="3.4" fill="#db7357"/><circle cx="51.5" cy="4.5" r="4.4" fill="#91b094"/><circle cx="71" cy="13.5" r="3.8" fill="#db7357"/><circle cx="89.5" cy="3.5" r="4.4" fill="#fdfaf2"/><circle cx="107" cy="19" r="3.4" fill="#91b094"/></svg><span>NACD <span style="font-weight:400;opacity:.85">F&amp;B Service</span></span></h1>
+<nav id="nav"></nav>
+</header>
+<div class="container" id="app"></div>
+<footer>National Academy for Childhood Development — F&amp;B Service Management System · build v3.1 (spec v1.2) · <a href="#" onclick="if(confirm('Reset all demo data?')){localStorage.removeItem('fnb_db_v1');location.reload();}return false;">reset demo data</a></footer>
+<script>
+const PANTRY_SEED=[{"id":"p1","name":"Al-ain Still Water 24\u00d7330ml","cat":"Food","uom":"Carton","price":56.0,"min":3,"months":{"1":{"open":59.75,"used":7.5},"2":{"open":52.25,"used":8.0},"3":{"open":44.75,"used":1.5},"4":{"open":36.75,"used":4.0},"5":{"open":35.25,"used":6.75}}},{"id":"p2","name":"Al-ain Sparkling Water 24\u00d7330ml","cat":"Food","uom":"Carton","price":62.0,"min":3,"months":{"1":{"open":9.0,"used":0.0},"2":{"open":9.0,"used":0.0},"3":{"open":9.0,"used":0.0},"4":{"open":9.0,"used":0.0},"5":{"open":9.0,"used":3.0}}},{"id":"p3","name":"Al-ain Gallon Water Bottle","cat":"Food","uom":"Bottle","price":3.0,"min":3,"months":{"1":{"open":63.0,"used":28.0},"2":{"open":35.0,"used":5.0},"3":{"open":7.0,"used":0.0},"4":{"open":2.0,"used":0.0},"5":{"open":2.0,"used":0.0}}},{"id":"p4","name":"Arabic Coffee w/Cardamom","cat":"Food","uom":"KG","price":43.79,"min":3,"months":{"1":{"open":48.0,"used":13.0},"2":{"open":35.0,"used":3.0},"3":{"open":22.0,"used":6.0},"4":{"open":19.0,"used":5.0},"5":{"open":13.0,"used":11.0}}},{"id":"p5","name":"Arabic Coffee w/o Cardamom","cat":"Food","uom":"KG","price":43.79,"min":3,"months":{"1":{"open":0.0,"used":0.0},"2":{"open":0.0,"used":0.0},"3":{"open":0.0,"used":0.0},"4":{"open":0.0,"used":0.0},"5":{"open":0.0,"used":0.0}}},{"id":"p6","name":"Arabic Coffee (Mansour)","cat":"Food","uom":"KG","price":56.0,"min":3,"months":{"1":{"open":8.0,"used":0.0},"2":{"open":8.0,"used":0.0},"3":{"open":8.0,"used":0.0},"4":{"open":8.0,"used":2.0},"5":{"open":8.0,"used":0.0}}},{"id":"p7","name":"Turkish Coffee w/Cardamom","cat":"Food","uom":"KG","price":40.84,"min":3,"months":{"1":{"open":0.0,"used":0.0},"2":{"open":0.0,"used":0.0},"3":{"open":0.0,"used":0.0},"4":{"open":0.0,"used":0.0},"5":{"open":0.0,"used":0.0}}},{"id":"p8","name":"Turkish Coffee w/o Cardamom","cat":"Food","uom":"KG","price":53.63,"min":3,"months":{"1":{"open":7.0,"used":1.0},"2":{"open":6.0,"used":1.0},"3":{"open":5.0,"used":1.0},"4":{"open":4.0,"used":1.0},"5":{"open":3.0,"used":0.0}}},{"id":"p9","name":"Coffee Red Mug (Nestle)","cat":"Food","uom":"EA","price":26.08,"min":3,"months":{"1":{"open":10.0,"used":2.0},"2":{"open":8.0,"used":1.0},"3":{"open":6.0,"used":1.0},"4":{"open":5.0,"used":0.0},"5":{"open":4.0,"used":4.0}}},{"id":"p10","name":"Coffee Gold Blend (Nestle)","cat":"Food","uom":"EA","price":28.19,"min":3,"months":{"1":{"open":7.0,"used":0.0},"2":{"open":7.0,"used":2.0},"3":{"open":7.0,"used":1.0},"4":{"open":5.0,"used":1.0},"5":{"open":4.0,"used":0.0}}},{"id":"p11","name":"Nescafe Gold Decaf","cat":"Food","uom":"EA","price":24.37,"min":3,"months":{"1":{"open":12.0,"used":0.0},"2":{"open":12.0,"used":0.0},"3":{"open":12.0,"used":0.0},"4":{"open":12.0,"used":0.0},"5":{"open":12.0,"used":0.0}}},{"id":"p12","name":"Coffeemate (Nestle)","cat":"Food","uom":"EA","price":10.54,"min":3,"months":{"1":{"open":29.0,"used":5.0},"2":{"open":24.0,"used":5.0},"3":{"open":19.0,"used":1.0},"4":{"open":14.0,"used":2.0},"5":{"open":13.0,"used":2.0}}},{"id":"p13","name":"Hibiscus Tea","cat":"Food","uom":"Packet","price":7.06,"min":3,"months":{"1":{"open":36.0,"used":4.0},"2":{"open":32.0,"used":0.0},"3":{"open":28.0,"used":0.0},"4":{"open":28.0,"used":3.0},"5":{"open":28.0,"used":3.0}}},{"id":"p14","name":"Tea Bag Green Tea Mint","cat":"Food","uom":"Packet","price":35.91,"min":3,"months":{"1":{"open":8.0,"used":2.0},"2":{"open":6.0,"used":0.0},"3":{"open":4.0,"used":1.0},"4":{"open":4.0,"used":1.0},"5":{"open":3.0,"used":1.0}}},{"id":"p15","name":"Tea Bag Lemon & Ginger","cat":"Food","uom":"Packet","price":32.94,"min":3,"months":{"1":{"open":10.0,"used":1.0},"2":{"open":9.0,"used":0.0},"3":{"open":8.0,"used":1.0},"4":{"open":8.0,"used":1.0},"5":{"open":7.0,"used":0.0}}},{"id":"p16","name":"Tea Bag Camomile","cat":"Food","uom":"Packet","price":17.8,"min":3,"months":{"1":{"open":4.0,"used":1.0},"2":{"open":3.0,"used":0.0},"3":{"open":2.0,"used":0.0},"4":{"open":2.0,"used":0.0},"5":{"open":2.0,"used":0.0}}},{"id":"p17","name":"Tea Bag Peppermint","cat":"Food","uom":"Packet","price":18.13,"min":3,"months":{"1":{"open":7.0,"used":0.0},"2":{"open":7.0,"used":0.0},"3":{"open":7.0,"used":0.0},"4":{"open":7.0,"used":1.0},"5":{"open":7.0,"used":0.0}}},{"id":"p18","name":"Tea Bag Lipton 2g","cat":"Food","uom":"Packet","price":12.28,"min":3,"months":{"1":{"open":64.0,"used":13.0},"2":{"open":51.0,"used":3.0},"3":{"open":38.0,"used":3.0},"4":{"open":35.0,"used":11.0},"5":{"open":32.0,"used":4.0}}},{"id":"p19","name":"Tea Leaves Powder","cat":"Food","uom":"Packet","price":18.42,"min":3,"months":{"1":{"open":63.0,"used":15.0},"2":{"open":48.0,"used":8.0},"3":{"open":33.0,"used":3.0},"4":{"open":25.0,"used":8.0},"5":{"open":22.0,"used":11.0}}},{"id":"p20","name":"Nesquik Choc Drink","cat":"Food","uom":"Packet","price":12.59,"min":3,"months":{"1":{"open":16.0,"used":2.0},"2":{"open":14.0,"used":2.0},"3":{"open":12.0,"used":0.0},"4":{"open":10.0,"used":2.0},"5":{"open":10.0,"used":1.0}}},{"id":"p21","name":"Dates Khalas (Qaseem VIP)","cat":"Food","uom":"KG","price":66.0,"min":3,"months":{"1":{"open":54.0,"used":9.0},"2":{"open":45.0,"used":8.0},"3":{"open":36.0,"used":3.0},"4":{"open":28.0,"used":15.0},"5":{"open":25.0,"used":14.0}}},{"id":"p22","name":"Mixed Nuts (Lebanese Roaster)","cat":"Food","uom":"KG","price":60.0,"min":3,"months":{"1":{"open":58.0,"used":15.0},"2":{"open":43.0,"used":9.0},"3":{"open":28.0,"used":4.0},"4":{"open":19.0,"used":10.0},"5":{"open":15.0,"used":12.0}}},{"id":"p23","name":"Saffron","cat":"Food","uom":"EA","price":33.74,"min":3,"months":{"1":{"open":10.0,"used":0.0},"2":{"open":10.0,"used":0.0},"3":{"open":10.0,"used":0.0},"4":{"open":10.0,"used":0.0},"5":{"open":10.0,"used":0.0}}},{"id":"p24","name":"Cinnamon Powder","cat":"Food","uom":"KG","price":26.86,"min":3,"months":{"1":{"open":0.7,"used":0.0},"2":{"open":0.7,"used":0.2},"3":{"open":0.7,"used":0.0},"4":{"open":0.5,"used":0.0},"5":{"open":0.5,"used":0.0}}},{"id":"p25","name":"Cardamom Seed Green","cat":"Food","uom":"KG","price":175.31,"min":3,"months":{"1":{"open":5.0,"used":1.0},"2":{"open":4.0,"used":0.0},"3":{"open":3.0,"used":0.0},"4":{"open":3.0,"used":0.0},"5":{"open":3.0,"used":0.0}}},{"id":"p26","name":"Sugar Granulated White","cat":"Food","uom":"KG","price":39.06,"min":3,"months":{"1":{"open":78.0,"used":24.0},"2":{"open":54.0,"used":16.0},"3":{"open":30.0,"used":5.0},"4":{"open":14.0,"used":6.0},"5":{"open":9.0,"used":9.0}}},{"id":"p27","name":"Sugar Sachet White 1000s","cat":"Food","uom":"Carton","price":49.3,"min":3,"months":{"1":{"open":3.73,"used":0.93},"2":{"open":2.8,"used":0.3},"3":{"open":1.87,"used":0.3},"4":{"open":1.57,"used":0.2},"5":{"open":1.27,"used":0.5}}},{"id":"p28","name":"Sugar Tube Brown 1000s","cat":"Food","uom":"Carton","price":73.72,"min":3,"months":{"1":{"open":2.91,"used":0.35},"2":{"open":2.56,"used":0.36},"3":{"open":2.21,"used":0.2},"4":{"open":1.85,"used":0.2},"5":{"open":1.65,"used":0.8}}},{"id":"p29","name":"Qassim Mixed Coffee","cat":"Food","uom":"EA","price":22.0,"min":3,"months":{"1":{"open":6.0,"used":0.0},"2":{"open":6.0,"used":1.0},"3":{"open":6.0,"used":0.0},"4":{"open":5.0,"used":0.0},"5":{"open":5.0,"used":0.0}}},{"id":"p30","name":"Condensed Milk (Rainbow)","cat":"Food","uom":"EA","price":2.86,"min":3,"months":{"1":{"open":97.0,"used":16.0},"2":{"open":81.0,"used":10.0},"3":{"open":65.0,"used":0.0},"4":{"open":55.0,"used":16.0},"5":{"open":55.0,"used":12.0}}},{"id":"p31","name":"Evap Milk (Rainbow)","cat":"Food","uom":"Carton","price":2.17,"min":3,"months":{"1":{"open":26.0,"used":6.0},"2":{"open":20.0,"used":4.0},"3":{"open":14.0,"used":2.0},"4":{"open":10.0,"used":2.0},"5":{"open":8.0,"used":5.0}}},{"id":"p32","name":"Almond Milk Barista (Alpro)","cat":"Food","uom":"Ltr","price":13.8,"min":3,"months":{"1":{"open":34.0,"used":12.0},"2":{"open":22.0,"used":0.0},"3":{"open":10.0,"used":0.0},"4":{"open":10.0,"used":5.0},"5":{"open":10.0,"used":7.0}}},{"id":"p33","name":"Oat Milk Barista (Alpro)","cat":"Food","uom":"Ltr","price":14.95,"min":3,"months":{"1":{"open":45.0,"used":10.0},"2":{"open":35.0,"used":0.0},"3":{"open":25.0,"used":5.0},"4":{"open":25.0,"used":9.0},"5":{"open":20.0,"used":5.0}}},{"id":"p34","name":"Coconut Milk w/Soya (Alpro)","cat":"Food","uom":"Ltr","price":12.0,"min":3,"months":{"1":{"open":49.0,"used":10.0},"2":{"open":39.0,"used":15.0},"3":{"open":29.0,"used":0.0},"4":{"open":14.0,"used":8.0},"5":{"open":14.0,"used":13.0}}},{"id":"p35","name":"Coconut Water (Aqua Coco)","cat":"Food","uom":"Ltr","price":8.41,"min":3,"months":{"1":{"open":9.0,"used":0.0},"2":{"open":9.0,"used":0.0},"3":{"open":9.0,"used":0.0},"4":{"open":9.0,"used":0.0},"5":{"open":9.0,"used":0.0}}},{"id":"p36","name":"Sesame Seeds (Bayara)","cat":"Food","uom":"KG","price":29.16,"min":3,"months":{"1":{"open":6.0,"used":1.0},"2":{"open":5.0,"used":0.0},"3":{"open":4.0,"used":0.0},"4":{"open":4.0,"used":0.0},"5":{"open":4.0,"used":0.0}}},{"id":"p37","name":"Dates Syrup ARD 1.5kg","cat":"Food","uom":"Bottle","price":14.78,"min":3,"months":{"1":{"open":17.0,"used":3.0},"2":{"open":14.0,"used":0.0},"3":{"open":11.0,"used":1.0},"4":{"open":11.0,"used":1.0},"5":{"open":10.0,"used":0.0}}},{"id":"p38","name":"Canola Oil 1\u00d74L","cat":"Food","uom":"Bottle","price":213.93,"min":3,"months":{"1":{"open":20.0,"used":12.0},"2":{"open":8.0,"used":1.0},"3":{"open":-4.0,"used":1.0},"4":{"open":-5.0,"used":2.0},"5":{"open":-6.0,"used":1.0}}},{"id":"p39","name":"Yeast 500g","cat":"Food","uom":"Packet","price":8.0,"min":3,"months":{"1":{"open":3.0,"used":1.0},"2":{"open":2.0,"used":0.0},"3":{"open":1.0,"used":0.0},"4":{"open":1.0,"used":1.0},"5":{"open":1.0,"used":0.0}}},{"id":"p40","name":"Flour","cat":"Food","uom":"KG","price":2.88,"min":3,"months":{"1":{"open":40.0,"used":5.0},"2":{"open":35.0,"used":10.0},"3":{"open":30.0,"used":0.0},"4":{"open":20.0,"used":0.0},"5":{"open":20.0,"used":0.0}}},{"id":"p41","name":"Wooden Spoon 5000s","cat":"Non-Food","uom":"Packet","price":1648.09,"min":3,"months":{"1":{"open":45.0,"used":6.0},"2":{"open":39.0,"used":0.0},"3":{"open":33.0,"used":0.0},"4":{"open":33.0,"used":6.0},"5":{"open":33.0,"used":4.0}}},{"id":"p42","name":"Wooden Fork 5000s","cat":"Non-Food","uom":"Packet","price":1648.09,"min":3,"months":{"1":{"open":50.0,"used":2.0},"2":{"open":48.0,"used":0.0},"3":{"open":46.0,"used":0.0},"4":{"open":46.0,"used":4.0},"5":{"open":46.0,"used":1.0}}},{"id":"p43","name":"Plastic Straw Long","cat":"Non-Food","uom":"Packet","price":1003.19,"min":3,"months":{"1":{"open":11.0,"used":1.0},"2":{"open":10.0,"used":0.0},"3":{"open":9.0,"used":0.0},"4":{"open":9.0,"used":0.0},"5":{"open":9.0,"used":0.0}}},{"id":"p44","name":"Plastic Spoon 1000s","cat":"Non-Food","uom":"Packet","price":54.49,"min":3,"months":{"1":{"open":49.0,"used":0.0},"2":{"open":49.0,"used":0.0},"3":{"open":49.0,"used":0.0},"4":{"open":49.0,"used":0.0},"5":{"open":49.0,"used":0.0}}},{"id":"p45","name":"Plastic Fork 1000s","cat":"Non-Food","uom":"Packet","price":54.49,"min":3,"months":{"1":{"open":145.0,"used":0.0},"2":{"open":145.0,"used":0.0},"3":{"open":145.0,"used":0.0},"4":{"open":145.0,"used":0.0},"5":{"open":145.0,"used":0.0}}},{"id":"p46","name":"Plastic Knife 1000s","cat":"Non-Food","uom":"Packet","price":54.49,"min":3,"months":{"1":{"open":33.0,"used":0.0},"2":{"open":33.0,"used":0.0},"3":{"open":33.0,"used":0.0},"4":{"open":33.0,"used":0.0},"5":{"open":33.0,"used":0.0}}},{"id":"p47","name":"Plastic Cutlery Set Black 500s","cat":"Non-Food","uom":"EA","price":54.49,"min":3,"months":{"1":{"open":660.0,"used":0.0},"2":{"open":660.0,"used":0.0},"3":{"open":660.0,"used":0.0},"4":{"open":660.0,"used":0.0},"5":{"open":660.0,"used":0.0}}},{"id":"p48","name":"Plastic Tea Spoon 1000s","cat":"Non-Food","uom":"Packet","price":54.49,"min":3,"months":{"1":{"open":18.0,"used":2.0},"2":{"open":16.0,"used":2.0},"3":{"open":14.0,"used":0.0},"4":{"open":12.0,"used":0.0},"5":{"open":12.0,"used":0.0}}},{"id":"p49","name":"Bio Coffee Cup Brown 8oz","cat":"Non-Food","uom":"Pcs","price":0.47293,"min":3,"months":{"1":{"open":6200.0,"used":1350.0},"2":{"open":4850.0,"used":600.0},"3":{"open":3500.0,"used":0.0},"4":{"open":2900.0,"used":1050.0},"5":{"open":2900.0,"used":500.0}}},{"id":"p50","name":"Bio Coffee Cup Brown 4oz","cat":"Non-Food","uom":"Pcs","price":0.31529,"min":3,"months":{"1":{"open":12600.0,"used":2350.0},"2":{"open":10250.0,"used":2600.0},"3":{"open":7900.0,"used":400.0},"4":{"open":5300.0,"used":1650.0},"5":{"open":4900.0,"used":1350.0}}},{"id":"p51","name":"Paper Cup White 8oz","cat":"Non-Food","uom":"Pcs","price":0.15795,"min":3,"months":{"1":{"open":25700.0,"used":6100.0},"2":{"open":19600.0,"used":3900.0},"3":{"open":13500.0,"used":600.0},"4":{"open":9600.0,"used":4200.0},"5":{"open":9000.0,"used":3900.0}}},{"id":"p52","name":"Paper Cup White 7oz","cat":"Non-Food","uom":"Pcs","price":0.06283,"min":3,"months":{"1":{"open":2300.0,"used":0.0},"2":{"open":2300.0,"used":0.0},"3":{"open":2300.0,"used":0.0},"4":{"open":2300.0,"used":150.0},"5":{"open":2300.0,"used":450.0}}},{"id":"p53","name":"Paper Cup White 6oz","cat":"Non-Food","uom":"Pcs","price":0.05997,"min":3,"months":{"1":{"open":16900.0,"used":4200.0},"2":{"open":12700.0,"used":2100.0},"3":{"open":8500.0,"used":400.0},"4":{"open":6400.0,"used":2550.0},"5":{"open":6000.0,"used":2800.0}}},{"id":"p54","name":"Paper Cup White 4oz","cat":"Non-Food","uom":"Pcs","price":0.09901,"min":3,"months":{"1":{"open":6250.0,"used":900.0},"2":{"open":5350.0,"used":1650.0},"3":{"open":4450.0,"used":0.0},"4":{"open":2800.0,"used":450.0},"5":{"open":2800.0,"used":900.0}}},{"id":"p55","name":"Paper Cup White 2.5oz","cat":"Non-Food","uom":"Pcs","price":80.47,"min":3,"months":{"1":{"open":2450.0,"used":0.0},"2":{"open":2450.0,"used":0.0},"3":{"open":2450.0,"used":0.0},"4":{"open":2450.0,"used":0.0},"5":{"open":2450.0,"used":0.0}}},{"id":"p56","name":"Bio Plate Palm","cat":"Non-Food","uom":"Pcs","price":25.8,"min":3,"months":{"1":{"open":510.0,"used":0.0},"2":{"open":510.0,"used":60.0},"3":{"open":510.0,"used":0.0},"4":{"open":450.0,"used":0.0},"5":{"open":450.0,"used":0.0}}},{"id":"p57","name":"Bio Paper Bowl 300s","cat":"Non-Food","uom":"Pcs","price":0.23488,"min":3,"months":{"1":{"open":1100.0,"used":300.0},"2":{"open":800.0,"used":150.0},"3":{"open":500.0,"used":75.0},"4":{"open":350.0,"used":75.0},"5":{"open":275.0,"used":300.0}}},{"id":"p58","name":"Bio Paper Plate 7\"","cat":"Non-Food","uom":"Pcs","price":0.165,"min":3,"months":{"1":{"open":3000.0,"used":500.0},"2":{"open":2500.0,"used":250.0},"3":{"open":2000.0,"used":75.0},"4":{"open":1750.0,"used":200.0},"5":{"open":1675.0,"used":525.0}}},{"id":"p59","name":"Bio Paper Plate 10\"","cat":"Non-Food","uom":"Pcs","price":0.15964,"min":3,"months":{"1":{"open":1600.0,"used":40.0},"2":{"open":1560.0,"used":520.0},"3":{"open":1520.0,"used":0.0},"4":{"open":1000.0,"used":125.0},"5":{"open":1000.0,"used":0.0}}},{"id":"p60","name":"Plastic Plate 10\" 500s","cat":"Non-Food","uom":"Pcs","price":54.49,"min":3,"months":{"1":{"open":100.0,"used":0.0},"2":{"open":100.0,"used":25.0},"3":{"open":100.0,"used":0.0},"4":{"open":75.0,"used":0.0},"5":{"open":75.0,"used":0.0}}},{"id":"p61","name":"Foam Plate 10\" 500s","cat":"Non-Food","uom":"Pcs","price":54.49,"min":3,"months":{"1":{"open":700.0,"used":0.0},"2":{"open":700.0,"used":0.0},"3":{"open":700.0,"used":0.0},"4":{"open":700.0,"used":0.0},"5":{"open":700.0,"used":0.0}}},{"id":"p62","name":"Toothpicks Individually Wrapped","cat":"Non-Food","uom":"Packet","price":82.13,"min":3,"months":{"1":{"open":8.0,"used":1.0},"2":{"open":7.0,"used":1.0},"3":{"open":6.0,"used":0.0},"4":{"open":5.0,"used":0.0},"5":{"open":5.0,"used":0.0}}},{"id":"p63","name":"Aluminum Foil 30cm","cat":"Non-Food","uom":"EA","price":553.63,"min":3,"months":{"1":{"open":3.0,"used":1.0},"2":{"open":2.0,"used":0.0},"3":{"open":1.0,"used":0.0},"4":{"open":1.0,"used":0.0},"5":{"open":1.0,"used":0.0}}},{"id":"p64","name":"Cling Film 30cm","cat":"Non-Food","uom":"EA","price":73.1,"min":3,"months":{"1":{"open":12.0,"used":1.0},"2":{"open":11.0,"used":2.0},"3":{"open":10.0,"used":0.0},"4":{"open":8.0,"used":1.0},"5":{"open":8.0,"used":0.0}}},{"id":"p65","name":"M-Tork Roll 1Ply 350m","cat":"Non-Food","uom":"EA","price":54.63,"min":3,"months":{"1":{"open":40.0,"used":9.0},"2":{"open":31.0,"used":3.0},"3":{"open":22.0,"used":2.0},"4":{"open":19.0,"used":5.0},"5":{"open":17.0,"used":4.0}}},{"id":"p66","name":"Dish Washing Liquid (Lux)","cat":"Non-Food","uom":"EA","price":138.33,"min":3,"months":{"1":{"open":20.0,"used":1.0},"2":{"open":19.0,"used":0.0},"3":{"open":18.0,"used":0.0},"4":{"open":18.0,"used":1.0},"5":{"open":18.0,"used":1.0}}},{"id":"p67","name":"Sponge with Scouring","cat":"Non-Food","uom":"Packet","price":20.0,"min":3,"months":{"1":{"open":11.0,"used":2.0},"2":{"open":9.0,"used":1.0},"3":{"open":7.0,"used":0.0},"4":{"open":6.0,"used":1.0},"5":{"open":6.0,"used":2.0}}},{"id":"p68","name":"Butane Gas Bottle","cat":"Non-Food","uom":"EA","price":77.0,"min":3,"months":{"1":{"open":48.0,"used":12.0},"2":{"open":36.0,"used":4.0},"3":{"open":24.0,"used":0.0},"4":{"open":20.0,"used":0.0},"5":{"open":20.0,"used":0.0}}},{"id":"p69","name":"Vinyl Gloves Blue (L)","cat":"Non-Food","uom":"Packet","price":120.73,"min":3,"months":{"1":{"open":9.0,"used":0.0},"2":{"open":9.0,"used":0.0},"3":{"open":9.0,"used":0.0},"4":{"open":9.0,"used":0.0},"5":{"open":9.0,"used":0.0}}},{"id":"p70","name":"Coffee Beans Ethiopia","cat":"Coffee Beans","uom":"KG","price":85.0,"min":3,"months":{"1":{"open":42.0,"used":17.0},"2":{"open":25.0,"used":3.0},"3":{"open":8.0,"used":1.0},"4":{"open":5.0,"used":4.0},"5":{"open":4.0,"used":1.0}}},{"id":"p71","name":"Coffee Beans Brazil/Colombia","cat":"Coffee Beans","uom":"KG","price":70.0,"min":3,"months":{"1":{"open":66.0,"used":8.0},"2":{"open":58.0,"used":8.0},"3":{"open":50.0,"used":0.0},"4":{"open":42.0,"used":18.0},"5":{"open":42.0,"used":8.0}}},{"id":"p72","name":"Organic Matcha","cat":"Lavazza/URO","uom":"Packet","price":25.0,"min":3,"months":{"1":{"open":56.0,"used":28.0},"2":{"open":28.0,"used":1.0},"3":{"open":0.0,"used":0.0},"4":{"open":-1.0,"used":1.0},"5":{"open":-1.0,"used":0.0}}},{"id":"p73","name":"Filter Paper for Coffee","cat":"Lavazza/URO","uom":"Packet","price":15.0,"min":3,"months":{"1":{"open":43.0,"used":4.0},"2":{"open":39.0,"used":4.0},"3":{"open":35.0,"used":4.0},"4":{"open":31.0,"used":4.0},"5":{"open":27.0,"used":9.0}}},{"id":"p74","name":"Lavazza Coffee Beans","cat":"Lavazza/URO","uom":"Packet","price":120.0,"min":3,"months":{"1":{"open":50.0,"used":11.0},"2":{"open":39.0,"used":3.0},"3":{"open":28.0,"used":0.0},"4":{"open":25.0,"used":4.0},"5":{"open":25.0,"used":6.0}}},{"id":"p75","name":"Lavazza Cardamom Tea","cat":"Lavazza/URO","uom":"Packet","price":45.0,"min":3,"months":{"1":{"open":10.0,"used":3.0},"2":{"open":7.0,"used":0.0},"3":{"open":4.0,"used":0.0},"4":{"open":4.0,"used":3.0},"5":{"open":4.0,"used":0.0}}},{"id":"p76","name":"Lavazza Chocolate Powder","cat":"Lavazza/URO","uom":"Packet","price":80.0,"min":3,"months":{"1":{"open":124.0,"used":9.0},"2":{"open":115.0,"used":3.0},"3":{"open":106.0,"used":0.0},"4":{"open":103.0,"used":5.0},"5":{"open":103.0,"used":6.0}}},{"id":"p77","name":"Lavazza Cremosa Topping","cat":"Lavazza/URO","uom":"Packet","price":90.0,"min":3,"months":{"1":{"open":24.0,"used":14.0},"2":{"open":10.0,"used":0.0},"3":{"open":-4.0,"used":0.0},"4":{"open":-4.0,"used":4.0},"5":{"open":-4.0,"used":4.0}}},{"id":"p78","name":"Lavazza White Sugar","cat":"Lavazza/URO","uom":"Carton","price":49.3,"min":3,"months":{"1":{"open":4.78,"used":0.5},"2":{"open":4.28,"used":0.78},"3":{"open":3.78,"used":0.0},"4":{"open":3.0,"used":0.0},"5":{"open":3.0,"used":0.0}}},{"id":"p79","name":"Lavazza Brown Sugar","cat":"Lavazza/URO","uom":"Carton","price":73.72,"min":3,"months":{"1":{"open":4.75,"used":0.0},"2":{"open":4.75,"used":1.25},"3":{"open":4.75,"used":0.0},"4":{"open":3.5,"used":0.0},"5":{"open":3.5,"used":0.0}}},{"id":"p80","name":"Lavazza Stir Stick 10\u00d7100s","cat":"Lavazza/URO","uom":"Packet","price":12.0,"min":3,"months":{"1":{"open":56.0,"used":28.0},"2":{"open":28.0,"used":0.0},"3":{"open":0.0,"used":0.0},"4":{"open":0.0,"used":3.0},"5":{"open":0.0,"used":0.0}}},{"id":"p81","name":"Lavazza Cup 7oz","cat":"Lavazza/URO","uom":"Pcs","price":0.31529,"min":3,"months":{"1":{"open":7000.0,"used":1500.0},"2":{"open":5500.0,"used":900.0},"3":{"open":4000.0,"used":0.0},"4":{"open":3100.0,"used":700.0},"5":{"open":3100.0,"used":1300.0}}},{"id":"p82","name":"Lavazza Cup 4oz","cat":"Lavazza/URO","uom":"Pcs","price":0.31529,"min":3,"months":{"1":{"open":6700.0,"used":200.0},"2":{"open":6500.0,"used":350.0},"3":{"open":6300.0,"used":0.0},"4":{"open":5950.0,"used":0.0},"5":{"open":5950.0,"used":300.0}}}];
+/* ================= DATA LAYER ================= */
+const DB_KEY='fnb_db_v2';
+const ASSIGN_TIMEOUT_MIN=2;
+const CURRENCY='AED';
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CUR_M=(new Date()).getMonth()+1;
+const ROOMS=[];
+[[4,'4F'],[5,'5F']].forEach(fp=>{for(let i=1;i<=10;i++){const n=String(i).padStart(2,'0');ROOMS.push({code:fp[1]+'-R'+n,label:'Floor '+fp[0]+' - Room '+n,floor:fp[0]});}});
+const roomLabel=c=>{const r=ROOMS.find(x=>x.code===c);return r?r.label:c;};
+
+function defaultUsers(){return[
+ {u:'tb1',p:'tb1@123',role:'tb',name:'TB1'},
+ {u:'tb2',p:'tb2@123',role:'tb',name:'TB2'},
+ {u:'tb3',p:'tb3@123',role:'tb',name:'TB3'},
+ {u:'supervisor',p:'sup@123',role:'sup',name:'Supervisor'},
+ {u:'manager',p:'mgr@123',role:'mgr',name:'Manager'}
+];}
+function defaultDB(){return{
+ seq:1, orders:[], vip:[], users:defaultUsers(), budget:75000,
+ pantry:JSON.parse(JSON.stringify(PANTRY_SEED)),
+ menu:[
+  {id:'esp',name:'Espresso',cat:'Hot beverages',active:true},
+  {id:'ame',name:'Americano',cat:'Hot beverages',active:true},
+  {id:'capp',name:'Cappuccino',cat:'Hot beverages',active:true},
+  {id:'lat',name:'Latte',cat:'Hot beverages',active:true},
+  {id:'turk',name:'Turkish coffee',cat:'Hot beverages',active:true},
+  {id:'teac',name:'Tea',cat:'Hot beverages',active:true},
+  {id:'krk',name:'Karak',cat:'Hot beverages',active:true},
+  {id:'wn',name:'Normal water',cat:'Water',active:true},
+  {id:'wc',name:'Chilled water',cat:'Water',active:true},
+  {id:'ws',name:'Sparkling water',cat:'Water',active:true}
+ ]
+};}
+function db(){
+ let d;try{d=JSON.parse(localStorage.getItem(DB_KEY));}catch(e){d=null;}
+ if(!d||!d.menu)return defaultDB();
+ if(!d.users)d.users=defaultUsers();
+ if(!d.pantry)d.pantry=JSON.parse(JSON.stringify(PANTRY_SEED));
+ if(d.budget===undefined)d.budget=75000;
+ d.menu.forEach(m=>{if(m.active===undefined)m.active=true;});
+ return d;
+}
+function save(d){localStorage.setItem(DB_KEY,JSON.stringify(d));render();}
+
+/* per-tab session */
+let S;
+try{S=JSON.parse(sessionStorage.getItem('fnb_s'))||{};}catch(e){S={};}
+S=Object.assign({view:'home',room:null,user:null,cart:{},note:'',myOrders:[],stab:'orders',invM:CUR_M,invq:'',
+ ni:{name:'',cat:'Hot beverages'},niImg:null,
+ np:{name:'',cat:'Food',uom:'EA',price:0,open:0,min:3}},S);
+function persistS(){sessionStorage.setItem('fnb_s',JSON.stringify(S));}
+function setS(p){Object.assign(S,p);persistS();render();}
+
+/* QR deep link: ?room=4F-R01 */
+(function(){try{const qp=new URLSearchParams(location.search).get('room');
+ if(qp&&ROOMS.some(r=>r.code===qp)){S.view='visitor';S.room=qp;persistS();}}catch(e){}})();
+
+/* Role deep link: ?role=tb|sup|mgr (opens the matching login screen) */
+(function(){try{const rp=new URLSearchParams(location.search).get('role');
+ if(rp&&['tb','sup','mgr'].includes(rp)){S.view=rp;persistS();}}catch(e){}})();
+
+/* ================= HELPERS ================= */
+const now=()=>Date.now();
+const mins=t=>Math.floor((now()-t)/60000);
+const fmt=t=>t?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'-';
+const today=t=>new Date(t).toDateString()===new Date().toDateString();
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function vipActive(d,room){return d.vip.some(v=>v.room===room&&now()<v.until);}
+const badge=s=>'<span class="badge b-'+s.toLowerCase()+'">'+s+'</span>';
+const vipTag=o=>o.vip?' <span class="badge vipb">VIP</span>':'';
+const openSort=(a,b)=>((b.vip?1:0)-(a.vip?1:0))||(a.ts.placed-b.ts.placed);
+const itemsTxt=o=>o.items.map(i=>i.qty+'&times; '+esc(i.name)).join(', ');
+const money=v=>(Math.round(v*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+CURRENCY;
+const num2=v=>Math.round(v*100)/100;
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18);}catch(e){}}
+
+/* ----- pantry (manual tracker) math ----- */
+function pmm(it,m){return (it.months&&it.months[m])||{};}
+function pOpenV(it,m){const x=pmm(it,m);if(x.open!=null)return x.open;return m>1?pBal(it,m-1):0;}
+function pBal(it,m){return num2(pOpenV(it,m)+(pmm(it,m).add||0)-(pmm(it,m).used||0));}
+function pUsedV(it,m){return pmm(it,m).used||0;}
+function pAddV(it,m){return pmm(it,m).add||0;}
+function catList(d){return [...new Set(d.pantry.map(i=>i.cat))];}
+function unitsByCat(d,m){const r={};d.pantry.forEach(i=>{r[i.cat]=(r[i.cat]||0)+pUsedV(i,m);});return r;}
+function spendByCat(d,m){const r={};d.pantry.forEach(i=>{r[i.cat]=(r[i.cat]||0)+pUsedV(i,m)*(i.price||0);});return r;}
+function monthSpend(d,m){return d.pantry.reduce((a,i)=>a+pUsedV(i,m)*(i.price||0),0);}
+function monthUnits(d,m){return d.pantry.reduce((a,i)=>a+pUsedV(i,m),0);}
+function ytdSpend(d){let t=0;for(let m=1;m<=12;m++)t+=monthSpend(d,m);return t;}
+function itemYtdUnits(it){let t=0;for(let m=1;m<=12;m++)t+=pUsedV(it,m);return t;}
+function itemYtdSpend(it){return itemYtdUnits(it)*(it.price||0);}
+function stockVal(d){return d.pantry.reduce((a,i)=>a+Math.max(0,pBal(i,CUR_M))*(i.price||0),0);}
+function lowItems(d){return d.pantry.filter(i=>pBal(i,CUR_M)<=(i.min!=null?i.min:3)&&pBal(i,CUR_M)>0);}
+function outItems(d){return d.pantry.filter(i=>pBal(i,CUR_M)<=0);}
+function activeMonths(d){const r=[];for(let m=1;m<=12;m++)if(monthUnits(d,m)>0||monthSpend(d,m)>0)r.push(m);return r;}
+
+/* ================= MENU IMAGES ================= */
+const SVGS={
+ esp:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="55" rx="20" ry="4" fill="#d7e0e8"/><path d="M20 30h22v10a11 11 0 0 1-22 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><path d="M42 32h5a4.5 4.5 0 0 1 0 9h-5" fill="none" stroke="#9aa7b3" stroke-width="2"/><ellipse cx="31" cy="31" rx="9" ry="2.5" fill="#4a2c14"/><path d="M28 16c-3 4 3 5 0 9M34 16c-3 4 3 5 0 9" stroke="#b0876a" stroke-width="2" fill="none"/></svg>',
+ ame:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="56" rx="21" ry="4" fill="#d7e0e8"/><path d="M17 22h28v18a14 14 0 0 1-28 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><path d="M45 25h5a5 5 0 0 1 0 12h-5" fill="none" stroke="#9aa7b3" stroke-width="2"/><ellipse cx="31" cy="24" rx="12" ry="3" fill="#3a2210"/></svg>',
+ capp:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="56" rx="21" ry="4" fill="#d7e0e8"/><path d="M17 24h28v16a14 14 0 0 1-28 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><path d="M45 27h5a5 5 0 0 1 0 11h-5" fill="none" stroke="#9aa7b3" stroke-width="2"/><ellipse cx="31" cy="26" rx="12" ry="3.5" fill="#f3e5cf"/><circle cx="27" cy="25.5" r="1" fill="#8a5a2b"/><circle cx="33" cy="26.8" r="1" fill="#8a5a2b"/><circle cx="36" cy="25" r=".8" fill="#8a5a2b"/></svg>',
+ lat:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="57" rx="16" ry="3" fill="#d7e0e8"/><path d="M22 12h20l-2 42h-16z" fill="#f5e9d9" stroke="#9aa7b3" stroke-width="2"/><path d="M22.6 24h18.8l-.7 16h-17.4z" fill="#d9b38c"/><path d="M22.3 12.5h19.4l-.5 11.5h-18.4z" fill="#f7f1e6"/></svg>',
+ turk:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="56" rx="18" ry="4" fill="#d7e0e8"/><path d="M22 26h20v12a10 10 0 0 1-20 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><rect x="22" y="32" width="20" height="5" fill="#d4af37"/><ellipse cx="32" cy="28" rx="8" ry="2.5" fill="#2e1a0a"/><path d="M29 14c-3 4 3 5 0 9M35 14c-3 4 3 5 0 9" stroke="#b0876a" stroke-width="2" fill="none"/></svg>',
+ teac:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="56" rx="21" ry="4" fill="#d7e0e8"/><path d="M17 26h28v14a14 14 0 0 1-28 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><path d="M45 29h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#9aa7b3" stroke-width="2"/><ellipse cx="31" cy="28" rx="12" ry="3" fill="#c98f3d"/><path d="M38 28l8-12" stroke="#888" stroke-width="1.5"/><rect x="44" y="12" width="8" height="6" rx="1" fill="#c62828"/></svg>',
+ krk:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="57" rx="15" ry="3" fill="#d7e0e8"/><path d="M23 14h18l-1.5 40h-15z" fill="#d2a679" stroke="#9aa7b3" stroke-width="2"/><path d="M23.3 14.5h17.4l-.4 8.5h-16.6z" fill="#e9cba6"/></svg>',
+ wn:'<svg viewBox="0 0 64 64"><rect x="24" y="16" width="16" height="40" rx="6" fill="#cfe8f7" stroke="#9aa7b3" stroke-width="2"/><rect x="27" y="8" width="10" height="8" rx="2" fill="#1565c0"/><rect x="26" y="30" width="12" height="14" rx="2" fill="#fff" opacity=".7"/></svg>',
+ wc:'<svg viewBox="0 0 64 64"><path d="M22 12h20l-2.5 42h-15z" fill="#bfe3f5" stroke="#9aa7b3" stroke-width="2"/><rect x="26" y="22" width="7" height="7" rx="1.5" fill="#fff" opacity=".9"/><rect x="31" y="32" width="7" height="7" rx="1.5" fill="#fff" opacity=".9"/></svg>',
+ ws:'<svg viewBox="0 0 64 64"><path d="M22 12h20l-2.5 42h-15z" fill="#d6f0fa" stroke="#9aa7b3" stroke-width="2"/><circle cx="28" cy="24" r="2" fill="#90caf9"/><circle cx="34" cy="32" r="2.5" fill="#90caf9"/><circle cx="29" cy="42" r="2" fill="#90caf9"/><circle cx="36" cy="20" r="1.5" fill="#90caf9"/></svg>',
+ def:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="56" rx="21" ry="4" fill="#d7e0e8"/><path d="M17 22h28v18a14 14 0 0 1-28 0z" fill="#fff" stroke="#9aa7b3" stroke-width="2"/><path d="M45 25h5a5 5 0 0 1 0 12h-5" fill="none" stroke="#9aa7b3" stroke-width="2"/><ellipse cx="31" cy="24" rx="12" ry="3" fill="#b9c6d1"/></svg>'
+};
+function imgFor(m){return m.img?'<img src="'+m.img+'" alt="">':(SVGS[m.id]||SVGS.def);}
+/* ================= AUTH ================= */
+function login(role){
+ const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
+ const m=db().users.find(x=>x.u===u&&x.p===p&&x.role===role);
+ if(!m){alert('Invalid username or password.');return;}
+ setS({user:{u:m.u,role:m.role,name:m.name}});
+}
+function logout(){setS({user:null});}
+function loginView(role,title,hint){
+ return '<div class="card loginbox"><h2>&#128274; '+title+'</h2>'
+ +'<input id="lu" placeholder="Username" autocomplete="off">'
+ +'<input id="lp" type="password" placeholder="Password">'
+ +'<button class="btn" style="width:100%" onclick="login(\''+role+'\')">Log in</button>'
+ +'<div class="hint"><b>Demo credentials:</b><br>'+hint+'</div></div>';
+}
+
+/* ================= ORDER ACTIONS ================= */
+function cartAdd(id,dl){S.cart[id]=Math.max(0,(S.cart[id]||0)+dl);setS({});}
+function noteInput(el){S.note=el.value;persistS();}
+function placeOrder(){
+ const d=db();
+ const items=Object.entries(S.cart).filter(e=>e[1]>0).map(e=>{const m=d.menu.find(x=>x.id===e[0]);return{id:e[0],name:m.name,qty:e[1]};});
+ if(!items.length){alert('Please select at least one item.');return;}
+ const o={id:'ORD-'+String(d.seq++).padStart(4,'0'),room:S.room,items,note:S.note.trim(),vip:vipActive(d,S.room),welcome:false,status:'New',assignedTo:null,cancelReason:null,ts:{placed:now()}};
+ d.orders.push(o);
+ S.cart={};S.note='';S.myOrders.push(o.id);persistS();
+ save(d);
+}
+function visitorCancel(id){
+ if(!confirm('Cancel this order?'))return;
+ const d=db();const o=d.orders.find(x=>x.id===id);
+ if(!o||['Delivered','Closed','Cancelled'].includes(o.status)){alert('This order can no longer be cancelled.');render();return;}
+ o.status='Cancelled';o.ts.cancelled=now();o.cancelReason='Cancelled by visitor';save(d);
+}
+function assign(id,tb,self){
+ if(!tb){alert('Select a tea boy.');return;}
+ const d=db();const o=d.orders.find(x=>x.id===id);
+ if(!o||o.status!=='New'&&o.status!=='Assigned'){render();return;}
+ if(self&&mins(o.ts.placed)<ASSIGN_TIMEOUT_MIN){alert('Self-assign is allowed only after '+ASSIGN_TIMEOUT_MIN+' minutes unassigned.');return;}
+ o.status='Assigned';o.assignedTo=tb;o.ts.assigned=now();save(d);
+}
+function ack(id){const d=db();const o=d.orders.find(x=>x.id===id);if(o&&o.status==='Assigned'){o.status='Preparing';o.ts.preparing=now();save(d);}}
+function deliver(id){
+ /* NOTE: no automatic stock deduction - consumables follow the manual tracker */
+ const d=db();const o=d.orders.find(x=>x.id===id);
+ if(!o||o.status!=='Preparing')return;
+ o.status='Delivered';o.ts.delivered=now();save(d);
+}
+function closeOrder(id){const d=db();const o=d.orders.find(x=>x.id===id);if(o&&o.status==='Delivered'){o.status='Closed';o.ts.closed=now();save(d);}}
+function supCancel(id){
+ const reason=prompt('Cancellation reason (required):');if(!reason||!reason.trim())return;
+ const d=db();const o=d.orders.find(x=>x.id===id);
+ if(!o||['Delivered','Closed','Cancelled'].includes(o.status)){render();return;}
+ o.status='Cancelled';o.ts.cancelled=now();o.cancelReason=reason.trim()+' (by supervisor)';save(d);
+}
+function flagVIP(){
+ const room=document.getElementById('viproom').value;
+ const m=parseInt(document.getElementById('vipmin').value)||60;
+ const d=db();
+ d.vip=d.vip.filter(v=>v.room!==room||now()<v.until);
+ d.vip.push({room,until:now()+m*60000});
+ const o={id:'ORD-'+String(d.seq++).padStart(4,'0'),room,items:[{id:'wc',name:'Chilled water',qty:2},{id:'capp',name:'Cappuccino',qty:2}],note:'VIP welcome service (automatic)',vip:true,welcome:true,status:'New',assignedTo:null,cancelReason:null,ts:{placed:now()}};
+ d.orders.push(o);save(d);
+}
+function unflagVIP(room){const d=db();d.vip=d.vip.filter(v=>v.room!==room);save(d);}
+
+/* ================= MENU MANAGEMENT ================= */
+function toggleItem(id){const d=db();const m=d.menu.find(x=>x.id===id);m.active=m.active===false?true:false;save(d);}
+function removeItem(id){
+ if(!confirm('Remove this item from the menu permanently? (Use Hide to remove temporarily.)'))return;
+ const d=db();d.menu=d.menu.filter(x=>x.id!==id);save(d);
+}
+function uploadImg(id,inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=e=>{const d=db();const m=d.menu.find(x=>x.id===id);if(m){m.img=e.target.result;save(d);}};
+ r.readAsDataURL(f);
+}
+function niName(el){S.ni.name=el.value;persistS();}
+function niCat(el){S.ni.cat=el.value;persistS();}
+function niImg(inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const r=new FileReader();r.onload=e=>{S.niImg=e.target.result;persistS();render();};r.readAsDataURL(f);
+}
+function addMenuItem(){
+ if(!S.ni.name.trim()){alert('Enter the item name.');return;}
+ const d=db();
+ d.menu.push({id:'m'+now(),name:S.ni.name.trim(),cat:S.ni.cat,active:true,img:S.niImg||null});
+ S.ni={name:'',cat:'Hot beverages'};S.niImg=null;persistS();
+ save(d);
+}
+
+/* ================= PANTRY TRACKER ACTIONS ================= */
+function pSet(id,m,field,el){
+ const d=db();const it=d.pantry.find(x=>x.id===id);if(!it)return;
+ if(!it.months)it.months={};
+ if(!it.months[m])it.months[m]={};
+ const v=parseFloat(el.value);
+ it.months[m][field]=isNaN(v)?0:v;
+ save(d);
+}
+function pMeta(id,field,el){
+ const d=db();const it=d.pantry.find(x=>x.id===id);if(!it)return;
+ const v=parseFloat(el.value);
+ it[field]=isNaN(v)?0:v;
+ save(d);
+}
+function delPantryItem(id){
+ const d=db();const it=d.pantry.find(x=>x.id===id);
+ if(!it)return;
+ if(!confirm('Remove "'+it.name+'" from the inventory list?'))return;
+ d.pantry=d.pantry.filter(x=>x.id!==id);save(d);
+}
+function npSet(field,el){S.np[field]=(field==='name'||field==='cat'||field==='uom')?el.value:(parseFloat(el.value)||0);persistS();}
+function addPantryItem(){
+ if(!S.np.name.trim()){alert('Enter the item description.');return;}
+ const d=db();
+ const months={};months[S.invM]={open:S.np.open||0,used:0};
+ d.pantry.push({id:'p'+now(),name:S.np.name.trim(),cat:S.np.cat.trim()||'Food',uom:S.np.uom.trim()||'EA',
+  price:S.np.price||0,min:S.np.min!=null?S.np.min:3,months});
+ S.np={name:'',cat:'Food',uom:'EA',price:0,open:0,min:3};persistS();
+ save(d);
+}
+function setBudget(){
+ const d=db();
+ const b=parseFloat(prompt('Annual F&B budget ('+CURRENCY+'):',d.budget));
+ if(isNaN(b)||b<=0)return;d.budget=b;save(d);
+}
+function exportXlsx(){
+ if(typeof XLSX==='undefined'){alert('Excel export requires internet access (SheetJS library).');return;}
+ const d=db();
+ const wb=XLSX.utils.book_new();
+ const cats=catList(d);
+ /* Dashboard summary */
+ const sum=[['NACD F&B - COMMERCIAL & CONSUMPTION DASHBOARD '+new Date().getFullYear()],
+  ['Generated',new Date().toLocaleString()],[],
+  ['KPI','Value'],
+  ['YTD Spend ('+CURRENCY+')',num2(ytdSpend(d))],
+  ['Annual Budget ('+CURRENCY+')',d.budget],
+  ['Budget Utilised',num2(ytdSpend(d)/d.budget*100)+'%'],
+  ['Avg Monthly Spend ('+CURRENCY+')',activeMonths(d).length?num2(ytdSpend(d)/activeMonths(d).length):0],
+  ['Full Year Estimate ('+CURRENCY+')',activeMonths(d).length?num2(ytdSpend(d)/activeMonths(d).length*12):0],
+  ['Current Stock Value ('+CURRENCY+')',num2(stockVal(d))],
+  ['Total SKUs',d.pantry.length],
+  ['Low Stock Items',lowItems(d).length],
+  ['Out of Stock',outItems(d).length],[],
+  ['MONTHLY SUMMARY'],
+  ['Month','Total Units'].concat(cats.map(c=>c+' (units)')).concat(['Total '+CURRENCY]).concat(cats.map(c=>c+' ('+CURRENCY+')'))];
+ for(let m=1;m<=12;m++){
+  const u=unitsByCat(d,m),s=spendByCat(d,m);
+  sum.push([MONTHS[m-1],num2(monthUnits(d,m))].concat(cats.map(c=>num2(u[c]||0))).concat([num2(monthSpend(d,m))]).concat(cats.map(c=>num2(s[c]||0))));
+ }
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Dashboard');
+ /* Consumption units */
+ const cu=[['#','Item Description','Category','UOM'].concat(MONTHS).concat(['YTD Units'])];
+ d.pantry.forEach((it,i)=>{cu.push([i+1,it.name,it.cat,it.uom].concat(MONTHS.map((_,j)=>pUsedV(it,j+1)||0)).concat([num2(itemYtdUnits(it))]));});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cu),'Consumption Units');
+ /* Financial */
+ const fi=[['#','Item Description','Category','Unit Price ('+CURRENCY+')'].concat(MONTHS.map(m=>m+' ('+CURRENCY+')')).concat(['YTD Spend','Current Balance','Stock Value'])];
+ d.pantry.forEach((it,i)=>{fi.push([i+1,it.name,it.cat,it.price].concat(MONTHS.map((_,j)=>num2(pUsedV(it,j+1)*(it.price||0)))).concat([num2(itemYtdSpend(it)),pBal(it,CUR_M),num2(Math.max(0,pBal(it,CUR_M))*(it.price||0))]));});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fi),'Financial '+CURRENCY);
+ XLSX.writeFile(wb,'FnB_Dashboard_'+new Date().getFullYear()+'.xlsx');
+}
+/* ================= VIEWS ================= */
+function viewHome(d){
+ return '<div class="card"><h2>Welcome</h2><p style="margin-bottom:10px">National Academy for Childhood Development &mdash; meeting-room F&amp;B ordering and inventory control for Floors 4 &amp; 5 (20 rooms). Choose your role above, or open this page in separate tabs/devices per role &mdash; everything stays in sync.</p>'
+ +'<div class="grid">'
+ +'<div class="card" style="margin:0"><h3>&#128241; Visitor</h3><p class="muted">Scan the room QR, order from the visual menu, follow live status, cancel before delivery. No login.</p></div>'
+ +'<div class="card" style="margin:0"><h3>&#129333; Tea Boy</h3><p class="muted">Log in (tb1/tb2/tb3), prepare and deliver assigned orders. Self-assign after '+ASSIGN_TIMEOUT_MIN+' min unassigned.</p></div>'
+ +'<div class="card" style="margin:0"><h3>&#128104;&#8205;&#128188; Supervisor</h3><p class="muted">Log in, assign orders, flag VIP rooms, close deliveries, manage menu &amp; inventory.</p></div>'
+ +'<div class="card" style="margin:0"><h3>&#128202; Manager</h3><p class="muted">Log in for KPIs, consumption and performance reports, low-stock alerts.</p></div>'
+ +'</div></div>';
+}
+
+function viewVisitor(d){
+ if(!S.room){
+  let h='<div class="card"><h2>&#128247; Scan QR code</h2><p class="muted" style="margin-bottom:6px">In production, scanning the QR in your meeting room opens this page with the room pre-selected (link format: ?room=4F-R01). Simulation &mdash; choose a room:</p>';
+  [4,5].forEach(f=>{
+   h+='<div class="floorlbl">Floor '+f+'</div><div class="row">'
+   +ROOMS.filter(r=>r.floor===f).map(r=>'<button class="btn ghost sm" onclick="setS({room:\''+r.code+'\'})">'+r.label.replace('Floor '+f+' - ','')+'</button>').join('')+'</div>';
+  });
+  return h+'</div>';
+ }
+ const vip=vipActive(d,S.room);
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2>'+esc(roomLabel(S.room))+(vip?' <span class="badge vipb">VIP</span>':'')+'</h2><button class="btn ghost sm" onclick="setS({room:null})">change room</button></div>'
+ +(vip?'<div class="alertbar">This room is flagged VIP &mdash; your orders get top priority.</div>':'')+'</div>';
+
+ h+='<div class="card"><h2>Menu</h2><p class="muted" style="margin-bottom:8px">Tap a picture to add one. Use &minus;/+ to adjust.</p>';
+ ['Hot beverages','Water'].forEach(cat=>{
+  const items=d.menu.filter(m=>m.cat===cat&&m.active!==false);
+  if(!items.length)return;
+  h+='<h3>'+cat+'</h3><div class="menugrid">';
+  items.forEach(m=>{
+   const ok=true;const q=S.cart[m.id]||0;
+   h+='<div class="mcard'+(ok?'':' unavail')+'">'
+   +'<div class="pic" '+(ok?'onclick="cartAdd(\''+m.id+'\',1)"':'')+'>'+imgFor(m)+(q>0?'<span class="cnt">'+q+'</span>':'')+'</div>'
+   +'<b>'+esc(m.name)+'</b>'
+   +(ok?'<div class="qty"><button onclick="cartAdd(\''+m.id+'\',-1)">&minus;</button><b>'+q+'</b><button onclick="cartAdd(\''+m.id+'\',1)">+</button></div>':'<span class="muted">unavailable</span>')
+   +'</div>';
+  });
+  h+='</div>';
+ });
+ const totalItems=Object.values(S.cart).reduce((a,b)=>a+b,0);
+ h+='<div style="margin-top:12px"><textarea id="note" rows="2" placeholder="Note (e.g. no sugar)" oninput="noteInput(this)">'+esc(S.note)+'</textarea></div>'
+ +'<div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted">'+totalItems+' item(s) selected</span><button class="btn green" onclick="placeOrder()">Place order</button></div></div>';
+
+ const mine=d.orders.filter(o=>S.myOrders.includes(o.id)).sort((a,b)=>b.ts.placed-a.ts.placed);
+ if(mine.length){
+  h+='<div class="card"><h2>My orders</h2>';
+  mine.forEach(o=>{
+   const cancellable=['New','Assigned','Preparing'].includes(o.status);
+   h+='<div class="ordercard'+(o.vip?' vip':'')+'"><div class="top"><b>'+o.id+'</b>'+vipTag(o)+badge(o.status)+'</div>'
+   +'<div>'+itemsTxt(o)+'</div>'
+   +(o.note?'<div class="muted">Note: '+esc(o.note)+'</div>':'')
+   +'<div class="muted">Placed '+fmt(o.ts.placed)+(o.ts.delivered?' &middot; Delivered '+fmt(o.ts.delivered):'')+(o.cancelReason?' &middot; '+esc(o.cancelReason):'')+'</div>'
+   +(cancellable?'<div style="margin-top:6px"><button class="btn red sm" onclick="visitorCancel(\''+o.id+'\')">Cancel order</button></div>':'')
+   +'</div>';
+  });
+  h+='</div>';
+ }
+ return h;
+}
+
+function viewTB(d){
+ if(!S.user||S.user.role!=='tb')return loginView('tb','Tea Boy login','tb1 / tb1@123 &middot; tb2 / tb2@123 &middot; tb3 / tb3@123');
+ const me=S.user.name;
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2>&#129333; '+me+'</h2></div></div>';
+
+ const selfA=d.orders.filter(o=>o.status==='New'&&mins(o.ts.placed)>=ASSIGN_TIMEOUT_MIN).sort(openSort);
+ if(selfA.length){
+  h+='<div class="card"><div class="alertbar red">Supervisor has not assigned these orders within '+ASSIGN_TIMEOUT_MIN+' minutes &mdash; any free tea boy may pick them up.</div>';
+  selfA.forEach(o=>{h+='<div class="ordercard late"><div class="top"><b>'+o.id+'</b> &middot; '+esc(roomLabel(o.room))+vipTag(o)+'<span class="muted">waiting '+mins(o.ts.placed)+' min</span></div><div>'+itemsTxt(o)+'</div>'+(o.note?'<div class="muted">Note: '+esc(o.note)+'</div>':'')+'<div style="margin-top:6px"><button class="btn amber sm" onclick="assign(\''+o.id+'\',\''+me+'\',true)">Self-assign to me</button></div></div>';});
+  h+='</div>';
+ }
+
+ const mine=d.orders.filter(o=>o.assignedTo===me&&['Assigned','Preparing'].includes(o.status)).sort(openSort);
+ h+='<div class="card"><h2>My orders ('+mine.length+')</h2>';
+ if(!mine.length)h+='<p class="muted">Nothing assigned to you right now.</p>';
+ mine.forEach(o=>{
+  h+='<div class="ordercard'+(o.vip?' vip':'')+'"><div class="top"><b>'+o.id+'</b> &middot; '+esc(roomLabel(o.room))+vipTag(o)+badge(o.status)+'</div><div>'+itemsTxt(o)+'</div>'+(o.note?'<div class="muted">Note: '+esc(o.note)+'</div>':'')
+  +'<div class="muted">Placed '+fmt(o.ts.placed)+' &middot; waiting '+mins(o.ts.placed)+' min</div><div style="margin-top:6px">'
+  +(o.status==='Assigned'?'<button class="btn sm" onclick="ack(\''+o.id+'\')">Start preparing</button>':'<button class="btn green sm" onclick="deliver(\''+o.id+'\')">Mark delivered</button>')
+  +'</div></div>';
+ });
+ h+='</div>';
+
+ const open=d.orders.filter(o=>['New','Assigned','Preparing','Delivered'].includes(o.status)).sort(openSort);
+ h+='<div class="card"><h2>Full queue (view only)</h2><table><tr><th>Order</th><th>Room</th><th>Items</th><th>Status</th><th>Assigned</th></tr>'
+ +open.map(o=>'<tr><td>'+o.id+(o.vip?' &#11088;':'')+'</td><td>'+esc(roomLabel(o.room))+'</td><td>'+itemsTxt(o)+'</td><td>'+badge(o.status)+'</td><td>'+(o.assignedTo||'-')+'</td></tr>').join('')
+ +(open.length?'':'<tr><td colspan="5" class="muted">No open orders</td></tr>')+'</table></div>';
+ return h;
+}
+/* ================= SUPERVISOR ================= */
+function viewSup(d){
+ if(!S.user||S.user.role!=='sup')return loginView('sup','Supervisor login','supervisor / sup@123');
+ let h='<div class="tabs">'
+ +'<button class="'+(S.stab==='orders'?'on':'')+'" onclick="setS({stab:\'orders\'})">&#128203; Orders</button>'
+ +'<button class="'+(S.stab==='inv'?'on':'')+'" onclick="setS({stab:\'inv\'})">&#128230; Inventory</button>'
+ +'<button class="'+(S.stab==='dash'?'on':'')+'" onclick="setS({stab:\'dash\'})">&#128200; Inventory Dashboard</button>'
+ +'<button class="'+(S.stab==='menu'?'on':'')+'" onclick="setS({stab:\'menu\'})">&#127869; Menu</button></div>';
+ if(S.stab==='inv')return h+supInv(d);
+ if(S.stab==='dash')return h+supDash(d);
+ if(S.stab==='menu')return h+supMenu(d);
+ return h+supOrders(d);
+}
+
+function supOrders(d){
+ const tbNames=d.users.filter(u=>u.role==='tb').map(u=>u.name);
+ const newO=d.orders.filter(o=>o.status==='New').sort(openSort);
+ const prog=d.orders.filter(o=>['Assigned','Preparing'].includes(o.status)).sort(openSort);
+ const delv=d.orders.filter(o=>o.status==='Delivered').sort(openSort);
+ const closedT=d.orders.filter(o=>o.status==='Closed'&&today(o.ts.closed)).length;
+ const cancT=d.orders.filter(o=>o.status==='Cancelled'&&today(o.ts.cancelled)).length;
+
+ let h='<div class="kpis">'
+ +'<div class="kpi"><b>'+newO.length+'</b><span>New / unassigned</span></div>'
+ +'<div class="kpi"><b>'+prog.length+'</b><span>In progress</span></div>'
+ +'<div class="kpi"><b>'+delv.length+'</b><span>Awaiting close</span></div>'
+ +'<div class="kpi"><b>'+closedT+'</b><span>Closed today</span></div>'
+ +'<div class="kpi"><b>'+cancT+'</b><span>Cancelled today</span></div></div>';
+
+ h+='<div class="card"><h2>New orders &mdash; assign to tea boy</h2>';
+ if(!newO.length)h+='<p class="muted">No orders waiting.</p>';
+ newO.forEach(o=>{
+  const late=mins(o.ts.placed)>=ASSIGN_TIMEOUT_MIN;
+  h+='<div class="ordercard'+(o.vip?' vip':'')+(late?' late':'')+'"><div class="top"><b>'+o.id+'</b> &middot; <b>'+esc(roomLabel(o.room))+'</b>'+vipTag(o)+(o.welcome?' <span class="badge" style="background:#00838f">WELCOME</span>':'')
+  +'<span class="muted">waiting '+mins(o.ts.placed)+' min'+(late?' &mdash; tea boys can now self-assign!':'')+'</span></div>'
+  +'<div>'+itemsTxt(o)+'</div>'+(o.note?'<div class="muted">Note: '+esc(o.note)+'</div>':'')
+  +'<div class="row" style="margin-top:6px"><select id="as-'+o.id+'"><option value="">Select tea boy...</option>'+tbNames.map(t=>'<option>'+t+'</option>').join('')+'</select>'
+  +'<button class="btn sm" onclick="assign(\''+o.id+'\',document.getElementById(\'as-'+o.id+'\').value,false)">Assign</button>'
+  +'<button class="btn red sm" onclick="supCancel(\''+o.id+'\')">Cancel</button></div></div>';
+ });
+ h+='</div>';
+
+ h+='<div class="card"><h2>In progress</h2>';
+ if(!prog.length)h+='<p class="muted">Nothing in progress.</p>';
+ prog.forEach(o=>{
+  h+='<div class="ordercard'+(o.vip?' vip':'')+'"><div class="top"><b>'+o.id+'</b> &middot; '+esc(roomLabel(o.room))+vipTag(o)+badge(o.status)+'<span class="muted">'+(o.assignedTo||'')+' &middot; '+mins(o.ts.placed)+' min</span></div>'
+  +'<div>'+itemsTxt(o)+'</div><div class="row" style="margin-top:6px"><select id="re-'+o.id+'"><option value="">Reassign to...</option>'+tbNames.filter(t=>t!==o.assignedTo).map(t=>'<option>'+t+'</option>').join('')+'</select>'
+  +'<button class="btn ghost sm" onclick="var v=document.getElementById(\'re-'+o.id+'\').value;if(v)assign(\''+o.id+'\',v,false)">Reassign</button>'
+  +'<button class="btn red sm" onclick="supCancel(\''+o.id+'\')">Cancel</button></div></div>';
+ });
+ h+='</div>';
+
+ h+='<div class="card"><h2>Delivered &mdash; verify &amp; close</h2>';
+ if(!delv.length)h+='<p class="muted">Nothing awaiting verification.</p>';
+ delv.forEach(o=>{
+  h+='<div class="ordercard'+(o.vip?' vip':'')+'"><div class="top"><b>'+o.id+'</b> &middot; '+esc(roomLabel(o.room))+vipTag(o)+'<span class="muted">delivered by '+(o.assignedTo||'?')+' at '+fmt(o.ts.delivered)+'</span></div>'
+  +'<div>'+itemsTxt(o)+'</div><div style="margin-top:6px"><button class="btn green sm" onclick="closeOrder(\''+o.id+'\')">Verify &amp; close</button></div></div>';
+ });
+ h+='</div>';
+
+ const activeVip=d.vip.filter(v=>now()<v.until);
+ h+='<div class="card"><h2>&#11088; VIP rooms</h2><div class="row"><select id="viproom">'+ROOMS.map(r=>'<option value="'+r.code+'">'+r.label+'</option>').join('')+'</select>'
+ +'<input id="vipmin" type="number" value="60" min="5" style="width:80px"> min '
+ +'<button class="btn amber sm" onclick="flagVIP()">Flag VIP + send welcome service</button></div>'
+ +'<p class="muted" style="margin-top:6px">Flagging sends an automatic welcome order (2&times; chilled water, 2&times; cappuccino) and gives all orders from the room top priority.</p>'
+ +(activeVip.length?'<table style="margin-top:8px"><tr><th>Room</th><th>VIP until</th><th></th></tr>'+activeVip.map(v=>'<tr><td>'+esc(roomLabel(v.room))+'</td><td>'+fmt(v.until)+'</td><td><button class="btn ghost sm" onclick="unflagVIP(\''+v.room+'\')">End VIP</button></td></tr>').join('')+'</table>':'')
+ +'</div>';
+ return h;
+}
+
+function supInv(d){
+ const m=S.invM;
+ const q=(S.invq||'').toLowerCase();
+ const items=d.pantry.filter(it=>!q||it.name.toLowerCase().includes(q)||it.cat.toLowerCase().includes(q));
+ let h='<div class="card"><div class="row" style="justify-content:space-between">'
+ +'<h2>&#128230; Inventory tracker &mdash; '+MONTHS[m-1]+' '+new Date().getFullYear()+'</h2>'
+ +'<div class="row"><select onchange="setS({invM:parseInt(this.value)})">'+MONTHS.map((mn,i)=>'<option value="'+(i+1)+'"'+(m===i+1?' selected':'')+'>'+mn+'</option>').join('')+'</select>'
+ +'<input placeholder="Search item..." value="'+esc(S.invq)+'" oninput="S.invq=this.value;persistS();" onchange="render()"></div></div>'
+ +'<p class="muted">Manual tracker &mdash; enter quantities received and consumed for the month. Opening carries over from the previous month automatically (editable). Balance = Opening + Received &minus; Consumed.</p>'
+ +'<div class="scrollx"><table class="invtable"><tr><th>#</th><th>Item Description</th><th>Category</th><th>UOM</th><th>Unit Price</th><th>Opening</th><th>Received</th><th>Consumed</th><th>Balance</th><th>Value '+CURRENCY+'</th><th>Min</th><th></th></tr>';
+ items.forEach((it,i)=>{
+  const bal=pBal(it,m);
+  const low=bal<=(it.min!=null?it.min:3);
+  h+='<tr><td>'+(d.pantry.indexOf(it)+1)+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.cat)+'</td><td>'+esc(it.uom)+'</td>'
+  +'<td><input type="number" step="0.01" value="'+(it.price||0)+'" onchange="pMeta(\''+it.id+'\',\'price\',this)"></td>'
+  +'<td><input type="number" step="0.01" value="'+pOpenV(it,m)+'" onchange="pSet(\''+it.id+'\','+m+',\'open\',this)"></td>'
+  +'<td><input type="number" step="0.01" value="'+pAddV(it,m)+'" onchange="pSet(\''+it.id+'\','+m+',\'add\',this)"></td>'
+  +'<td><input type="number" step="0.01" value="'+pUsedV(it,m)+'" onchange="pSet(\''+it.id+'\','+m+',\'used\',this)"></td>'
+  +'<td'+(low?' class="low"':'')+'><b>'+bal+'</b>'+(bal<=0?' &#9888;':(low?' &#9888; LOW':''))+'</td>'
+  +'<td>'+num2(Math.max(0,bal)*(it.price||0)).toFixed(2)+'</td>'
+  +'<td><input type="number" step="1" value="'+(it.min!=null?it.min:3)+'" onchange="pMeta(\''+it.id+'\',\'min\',this)" style="width:50px"></td>'
+  +'<td><button class="btn red sm" onclick="delPantryItem(\''+it.id+'\')">&times;</button></td></tr>';
+ });
+ h+='</table></div>'
+ +'<h3 style="margin-top:14px">Add item to inventory list</h3><div class="row">'
+ +'<input placeholder="Item description" value="'+esc(S.np.name)+'" oninput="npSet(\'name\',this)" style="min-width:220px">'
+ +'<input placeholder="Category" list="cats" value="'+esc(S.np.cat)+'" oninput="npSet(\'cat\',this)" style="width:120px"><datalist id="cats">'+catList(d).map(c=>'<option>'+esc(c)+'</option>').join('')+'</datalist>'
+ +'<input placeholder="UOM" value="'+esc(S.np.uom)+'" oninput="npSet(\'uom\',this)" style="width:80px">'
+ +'<input type="number" placeholder="Unit price" value="'+S.np.price+'" oninput="npSet(\'price\',this)" style="width:90px"> '
+ +'<input type="number" placeholder="Opening qty" value="'+S.np.open+'" oninput="npSet(\'open\',this)" style="width:90px">'
+ +'<input type="number" placeholder="Min" value="'+S.np.min+'" oninput="npSet(\'min\',this)" style="width:60px">'
+ +'<button class="btn green" onclick="addPantryItem()">Add item</button></div></div>';
+ return h;
+}
+
+function supDash(d){
+ const lows=lowItems(d),outs=outItems(d);
+ let h='<div class="kpis">'
+ +'<div class="kpi"><b>'+d.pantry.length+'</b><span>Total SKUs</span></div>'
+ +'<div class="kpi"><b>'+num2(monthUnits(d,CUR_M))+'</b><span>Units consumed ('+MONTHS[CUR_M-1]+')</span></div>'
+ +'<div class="kpi"><b style="font-size:20px">'+money(monthSpend(d,CUR_M))+'</b><span>Consumption '+MONTHS[CUR_M-1]+'</span></div>'
+ +'<div class="kpi"><b class="'+(lows.length?'low':'')+'">'+lows.length+'</b><span>Low stock (&le; min)</span></div>'
+ +'<div class="kpi"><b class="'+(outs.length?'low':'')+'">'+outs.length+'</b><span>Out of stock</span></div></div>';
+ if(outs.length)h+='<div class="alertbar red"><b>Out of stock:</b> '+outs.map(i=>esc(i.name)).join(', ')+'</div>';
+ if(lows.length)h+='<div class="alertbar"><b>Low stock:</b> '+lows.map(i=>esc(i.name)+' ('+pBal(i,CUR_M)+' '+esc(i.uom)+')').join(', ')+'</div>';
+ h+='<div class="chartgrid" style="margin-bottom:14px">'
+ +'<div class="chartbox"><h3>Monthly consumption by category (units)</h3><div class="cv"><canvas id="sc-units"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Top 10 consumed items (YTD units)</h3><div class="cv"><canvas id="sc-top"></canvas></div></div>'
+ +'<div class="chartbox"><h3>'+MONTHS[CUR_M-1]+' consumption by category</h3><div class="cv"><canvas id="sc-cat"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Lowest stock balances</h3><div class="cv"><canvas id="sc-low"></canvas></div></div>'
+ +'</div>';
+ return h;
+}
+
+function supMenu(d){
+ let h='<div class="card"><h2>&#127869; Menu management</h2><table><tr><th></th><th>Item</th><th>Category</th><th>Status</th><th>Actions</th></tr>';
+ d.menu.forEach(m=>{
+  const st=m.active===false?'<span class="badge b-cancelled">Hidden</span>':'<span class="badge b-closed">Visible</span>';
+  h+='<tr'+(m.active===false?' class="hidden-item"':'')+'><td><span class="thumb">'+imgFor(m)+'</span></td><td>'+esc(m.name)+'</td><td>'+esc(m.cat)+'</td><td>'+st+'</td>'
+  +'<td><button class="btn ghost sm" onclick="toggleItem(\''+m.id+'\')">'+(m.active===false?'Show':'Hide')+'</button> '
+  +'<label class="btn ghost sm" style="display:inline-block">Photo<input type="file" accept="image/*" style="display:none" onchange="uploadImg(\''+m.id+'\',this)"></label> '
+  +'<button class="btn red sm" onclick="removeItem(\''+m.id+'\')">Remove</button></td></tr>';
+ });
+ h+='</table><h3 style="margin-top:12px">Add new item</h3><div class="row">'
+ +'<input id="mi-name" placeholder="Item name" value="'+esc(S.ni.name)+'" oninput="niName(this)">'
+ +'<select onchange="niCat(this)"><option'+(S.ni.cat==='Hot beverages'?' selected':'')+'>Hot beverages</option><option'+(S.ni.cat==='Water'?' selected':'')+'>Water</option></select>'
+ +'<label class="btn ghost sm">'+(S.niImg?'Photo &#10003;':'Upload photo')+'<input type="file" accept="image/*" style="display:none" onchange="niImg(this)"></label>'
+ +'<button class="btn green sm" onclick="addMenuItem()">Add item to menu</button></div>'
+ +'<p class="muted" style="margin-top:6px">Menu items are what visitors can order. Consumables are tracked separately in the Inventory tab (manual tracker).</p></div>';
+ return h;
+}
+/* ================= MANAGER ================= */
+function viewMgr(d){
+ if(!S.user||S.user.role!=='mgr')return loginView('mgr','Manager login','manager / mgr@123');
+ const open=d.orders.filter(o=>['New','Assigned','Preparing'].includes(o.status));
+ const delv=d.orders.filter(o=>o.status==='Delivered');
+ const closedT=d.orders.filter(o=>o.status==='Closed'&&today(o.ts.closed));
+ const done=d.orders.filter(o=>o.ts.delivered);
+ const avg=done.length?Math.round(done.reduce((a,o)=>a+(o.ts.delivered-o.ts.placed),0)/done.length/60000):0;
+ const ytd=ytdSpend(d);
+ const am=activeMonths(d).length||1;
+ const lows=lowItems(d),outs=outItems(d);
+
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2>&#128202; Commercial &amp; Consumption Dashboard</h2>'
+ +'<div class="row"><button class="btn green sm" onclick="exportXlsx()">&#11015; Download Excel</button>'
+ +'<button class="btn ghost sm" onclick="window.print()">&#128424; Print / PDF</button>'
+ +'<button class="btn ghost sm" onclick="setBudget()">Set budget</button></div></div></div>';
+
+ /* commercial KPIs */
+ h+='<div class="kpis">'
+ +'<div class="kpi"><b style="font-size:19px">'+money(ytd)+'</b><span>YTD Spend</span></div>'
+ +'<div class="kpi"><b style="font-size:19px">'+money(ytd/am*12)+'</b><span>Full Year Estimate</span></div>'
+ +'<div class="kpi"><b style="font-size:19px">'+money(d.budget)+'</b><span>Annual Budget</span></div>'
+ +'<div class="kpi"><b class="'+(ytd/d.budget>0.9?'low':'')+'">'+Math.round(ytd/d.budget*100)+'%</b><span>Budget Utilised</span></div>'
+ +'<div class="kpi"><b style="font-size:19px">'+money(ytd/am)+'</b><span>Avg Monthly Spend</span></div>'
+ +'<div class="kpi"><b style="font-size:19px">'+money(stockVal(d))+'</b><span>Current Stock Value</span></div></div>';
+
+ /* consumption + service KPIs */
+ h+='<div class="kpis">'
+ +'<div class="kpi"><b>'+d.pantry.length+'</b><span>Total SKUs</span></div>'
+ +'<div class="kpi"><b>'+num2(monthUnits(d,CUR_M))+'</b><span>Units consumed ('+MONTHS[CUR_M-1]+')</span></div>'
+ +'<div class="kpi"><b class="'+(lows.length?'low':'')+'">'+lows.length+'</b><span>Low stock</span></div>'
+ +'<div class="kpi"><b class="'+(outs.length?'low':'')+'">'+outs.length+'</b><span>Out of stock</span></div>'
+ +'<div class="kpi"><b>'+open.length+'</b><span>Open orders</span></div>'
+ +'<div class="kpi"><b>'+avg+'<small style="font-size:13px"> min</small></b><span>Avg order &rarr; delivery</span></div></div>';
+
+ if(outs.length)h+='<div class="alertbar red"><b>Out of stock:</b> '+outs.map(i=>esc(i.name)).join(', ')+'</div>';
+ if(lows.length)h+='<div class="alertbar"><b>Low stock:</b> '+lows.slice(0,15).map(i=>esc(i.name)+' ('+pBal(i,CUR_M)+')').join(', ')+(lows.length>15?' &hellip;':'')+'</div>';
+
+ /* charts */
+ h+='<div class="chartgrid" style="margin-bottom:14px">'
+ +'<div class="chartbox"><h3>Monthly spend by category ('+CURRENCY+')</h3><div class="cv"><canvas id="mc-spend"></canvas></div></div>'
+ +'<div class="chartbox"><h3>YTD spend by category</h3><div class="cv"><canvas id="mc-cat"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Top 10 items by YTD spend</h3><div class="cv"><canvas id="mc-top"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Monthly consumption (units) &amp; spend trend</h3><div class="cv"><canvas id="mc-units"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Servings by menu item (delivered orders)</h3><div class="cv"><canvas id="mc-serv"></canvas></div></div>'
+ +'<div class="chartbox"><h3>Orders delivered &mdash; last 7 days</h3><div class="cv"><canvas id="mc-orders"></canvas></div></div>'
+ +'</div>';
+
+ /* monthly summary table */
+ const cats=catList(d);
+ h+='<div class="card"><h2>Monthly summary</h2><div class="scrollx"><table><tr><th>Month</th><th>Units</th>'+cats.map(c=>'<th>'+esc(c)+' ('+CURRENCY+')</th>').join('')+'<th>Total ('+CURRENCY+')</th><th>% of YTD</th></tr>';
+ for(let m=1;m<=12;m++){
+  const sp=monthSpend(d,m);if(!sp&&!monthUnits(d,m)&&m>CUR_M)continue;
+  const sb=spendByCat(d,m);
+  h+='<tr><td>'+MONTHS[m-1]+'</td><td>'+num2(monthUnits(d,m))+'</td>'+cats.map(c=>'<td>'+num2(sb[c]||0).toFixed(2)+'</td>').join('')+'<td><b>'+num2(sp).toFixed(2)+'</b></td><td>'+(ytd?Math.round(sp/ytd*100):0)+'%</td></tr>';
+ }
+ h+='<tr><td><b>YTD</b></td><td><b>'+num2([...Array(12)].reduce((a,_,i)=>a+monthUnits(d,i+1),0))+'</b></td>'+cats.map(c=>'<td><b>'+num2([...Array(12)].reduce((a,_,i)=>a+(spendByCat(d,i+1)[c]||0),0)).toFixed(2)+'</b></td>').join('')+'<td><b>'+num2(ytd).toFixed(2)+'</b></td><td>100%</td></tr></table></div></div>';
+
+ /* top items table */
+ const top=[...d.pantry].sort((a,b)=>itemYtdSpend(b)-itemYtdSpend(a)).slice(0,10);
+ h+='<div class="card"><h2>Top 10 items by spend (YTD)</h2><table><tr><th>Item</th><th>Category</th><th>UOM</th><th>Unit Price</th><th>YTD Units</th><th>YTD Spend ('+CURRENCY+')</th></tr>'
+ +top.map(it=>'<tr><td>'+esc(it.name)+'</td><td>'+esc(it.cat)+'</td><td>'+esc(it.uom)+'</td><td>'+(it.price||0)+'</td><td>'+num2(itemYtdUnits(it))+'</td><td>'+num2(itemYtdSpend(it)).toFixed(2)+'</td></tr>').join('')+'</table></div>';
+ return h;
+}
+
+/* ================= CHARTS ================= */
+let charts=[];
+function mkChart(id,cfg){const el=document.getElementById(id);if(!el)return;charts.push(new Chart(el,cfg));}
+function clearCharts(){charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];}
+const PAL=['#4f7382','#db7357','#91b094','#8cabba','#e3d1b0','#b9512f','#6d92a6','#6f9173','#c8b48a'];
+
+function drawSupCharts(d){
+ if(typeof Chart==='undefined')return;
+ clearCharts();
+ const cats=catList(d);
+ mkChart('sc-units',{type:'bar',data:{labels:MONTHS,datasets:cats.map((c,i)=>({label:c,data:MONTHS.map((_,m)=>num2(unitsByCat(d,m+1)[c]||0)),backgroundColor:PAL[i%PAL.length]}))},
+  options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+ const top=[...d.pantry].sort((a,b)=>itemYtdUnits(b)-itemYtdUnits(a)).slice(0,10);
+ mkChart('sc-top',{type:'bar',data:{labels:top.map(i=>i.name.length>22?i.name.slice(0,22)+'…':i.name),datasets:[{label:'YTD units',data:top.map(i=>num2(itemYtdUnits(i))),backgroundColor:'#4f7382',borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ const u=unitsByCat(d,CUR_M);
+ mkChart('sc-cat',{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>num2(u[c]||0)),backgroundColor:PAL}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+ const lowest=[...d.pantry].sort((a,b)=>pBal(a,CUR_M)-pBal(b,CUR_M)).slice(0,10);
+ mkChart('sc-low',{type:'bar',data:{labels:lowest.map(i=>i.name.length>22?i.name.slice(0,22)+'…':i.name),datasets:[{label:'Balance',data:lowest.map(i=>pBal(i,CUR_M)),backgroundColor:lowest.map(i=>pBal(i,CUR_M)<=(i.min||3)?'#b9512f':'#4f7382'),borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+}
+
+function drawMgrCharts(d){
+ if(typeof Chart==='undefined')return;
+ clearCharts();
+ const cats=catList(d);
+ mkChart('mc-spend',{type:'bar',data:{labels:MONTHS,datasets:cats.map((c,i)=>({label:c,data:MONTHS.map((_,m)=>num2(spendByCat(d,m+1)[c]||0)),backgroundColor:PAL[i%PAL.length]}))},
+  options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+ mkChart('mc-cat',{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>num2([...Array(12)].reduce((a,_,m)=>a+(spendByCat(d,m+1)[c]||0),0))),backgroundColor:PAL}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+ const top=[...d.pantry].sort((a,b)=>itemYtdSpend(b)-itemYtdSpend(a)).slice(0,10);
+ mkChart('mc-top',{type:'bar',data:{labels:top.map(i=>i.name.length>22?i.name.slice(0,22)+'…':i.name),datasets:[{label:'YTD '+CURRENCY,data:top.map(i=>num2(itemYtdSpend(i))),backgroundColor:'#db7357',borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ mkChart('mc-units',{type:'line',data:{labels:MONTHS,datasets:[
+  {label:'Units',data:MONTHS.map((_,m)=>num2(monthUnits(d,m+1))),borderColor:'#4f7382',backgroundColor:'#4f7382',tension:.3,yAxisID:'y'},
+  {label:'Spend '+CURRENCY,data:MONTHS.map((_,m)=>num2(monthSpend(d,m+1))),borderColor:'#db7357',backgroundColor:'#db7357',tension:.3,yAxisID:'y1'}]},
+  options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false}}}}});
+ const cons={};
+ d.orders.filter(o=>o.ts.delivered).forEach(o=>o.items.forEach(it=>{cons[it.name]=(cons[it.name]||0)+it.qty;}));
+ mkChart('mc-serv',{type:'bar',data:{labels:Object.keys(cons),datasets:[{label:'Servings',data:Object.values(cons),backgroundColor:'#6f9173',borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+ const days=[...Array(7)].map(function(_,i){const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-(6-i));return t;});
+ const sameDay=(ts,dt)=>new Date(ts).toDateString()===dt.toDateString();
+ mkChart('mc-orders',{type:'line',data:{labels:days.map(t=>t.toLocaleDateString([],{weekday:'short'})),datasets:[{label:'Delivered',data:days.map(t=>d.orders.filter(o=>o.ts.delivered&&sameDay(o.ts.delivered,t)).length),borderColor:'#4f7382',backgroundColor:'#4f7382',tension:.3}]},
+  options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+
+/* ================= SHELL ================= */
+const VIEWS={home:['Home',viewHome],visitor:['Visitor',viewVisitor],tb:['Tea Boy',viewTB],sup:['Supervisor',viewSup],mgr:['Manager',viewMgr]};
+let lastNewCount=null;
+function render(){
+ const d=db();
+ let navh=Object.entries(VIEWS).map(e=>'<button class="'+(S.view===e[0]?'on':'')+'" onclick="setS({view:\''+e[0]+'\'})">'+e[1][0]+'</button>').join('');
+ if(S.user)navh+='<span class="userchip">'+esc(S.user.name)+'</span><button onclick="logout()">Log out</button>';
+ document.getElementById('nav').innerHTML=navh;
+ document.getElementById('app').innerHTML=VIEWS[S.view]?VIEWS[S.view][1](d):viewHome(d);
+ if(S.view==='mgr'&&S.user&&S.user.role==='mgr')drawMgrCharts(d);
+ if(S.view==='sup'&&S.user&&S.user.role==='sup'&&S.stab==='dash')drawSupCharts(d);
+ const nc=d.orders.filter(o=>o.status==='New').length;
+ if(S.view==='sup'&&S.user&&lastNewCount!==null&&nc>lastNewCount)beep();
+ lastNewCount=nc;
+}
+windo
